@@ -1,0 +1,13 @@
+root_cause,current_week_count,next_week_count,issue_type,severity,repeat_weeks,customer_impact,owner_team
+Authentication Service Bug,9,4,defect,high,3,high,Engineering
+Billing System Issue,10,9,defect,high,2,high,Engineering
+Password Reset Confusion,7,2,knowledge_gap,medium,4,medium,Support Enablement
+MFA Enrollment Questions,5,1,knowledge_gap,low,3,low,Support Enablement
+Account Unlock Requests,6,2,automation_candidate,medium,5,medium,Automation Team
+Duplicate Payment Inquiry,3,3,defect,medium,1,medium,Engineering
+Invoice Access Confusion,4,1,knowledge_gap,low,2,low,Support Enablement
+User Provisioning Delay,5,5,defect,high,3,high,Engineering
+API Rate Limit Errors,8,3,defect,high,4,high,Engineering
+Profile Update Failures,2,1,defect,low,1,low,Engineering
+Authentication Token Expiry Issue,0,6,defect,medium,1,medium,Engineering
+Legacy Report Timeout Bug,7,0,defect,high,4,high,Engineering

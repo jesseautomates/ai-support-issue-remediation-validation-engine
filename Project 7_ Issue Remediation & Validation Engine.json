@@ -1,0 +1,1009 @@
+{
+  "name": "Project 7: Issue Remediation & Validation Engine",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        368
+      ],
+      "id": "7ff7e437-fd02-4633-91d5-f749f6369cb9",
+      "name": "Start Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1640PaXvZ1eI_KosELgc4y3njNU8EU_3ciZuJQRPSwaI",
+          "mode": "list",
+          "cachedResultName": "Root Cause Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1640PaXvZ1eI_KosELgc4y3njNU8EU_3ciZuJQRPSwaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Root Cause Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1640PaXvZ1eI_KosELgc4y3njNU8EU_3ciZuJQRPSwaI/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -704,
+        -160
+      ],
+      "id": "1ba2ae4e-95b3-47da-a2df-f5be79eee40f",
+      "name": "Pull in Data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "LVNXkiWCtMmqZPCG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a28bbe52-6eea-4ece-9960-773ae76af194",
+              "name": "root_cause",
+              "value": "={{ $json.root_cause }}",
+              "type": "string"
+            },
+            {
+              "id": "17ecbe0b-3737-49ae-bfa2-f525aca2fc1d",
+              "name": "current_week_count",
+              "value": "={{ $json.current_week_count }}",
+              "type": "string"
+            },
+            {
+              "id": "6579cc6e-f9b1-4261-bab8-da257dcd2c41",
+              "name": "next_week_count",
+              "value": "={{ $json.next_week_count }}",
+              "type": "string"
+            },
+            {
+              "id": "e8cf3a8e-edf2-4cbc-9f2b-97bcfdeb22e1",
+              "name": "issue_type",
+              "value": "={{ $json.issue_type }}",
+              "type": "string"
+            },
+            {
+              "id": "ed2bb88f-4326-4193-97d1-6dea5490eda8",
+              "name": "severity",
+              "value": "={{ $json.severity }}",
+              "type": "string"
+            },
+            {
+              "id": "04952628-a146-4431-8488-ff12513415aa",
+              "name": "repeat_weeks",
+              "value": "={{ $json.repeat_weeks }}",
+              "type": "string"
+            },
+            {
+              "id": "22a9aab2-891c-460e-bcf7-d74cc44f14bf",
+              "name": "customer_impact",
+              "value": "={{ $json.customer_impact }}",
+              "type": "string"
+            },
+            {
+              "id": "0f44dac8-94ec-4e5c-aea5-bd8d6690bd18",
+              "name": "owner_team",
+              "value": "={{ $json.owner_team }}",
+              "type": "string"
+            },
+            {
+              "id": "b469dc65-f397-4dd4-9481-426023976340",
+              "name": "action_bucket",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -528,
+        -160
+      ],
+      "id": "61775fb5-23f9-44e6-bcc8-fa7af311f2b9",
+      "name": "Add the buckets"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const data = item.json;\n\n  let action_bucket = \"\";\n  let recommended_action = \"\";\n  let assigned_team = \"\";\n\n  if (\n    data.issue_type === \"defect\" &&\n    data.severity === \"high\" &&\n    Number(data.current_week_count) >= 5\n  ) {\n    action_bucket = \"Engineering Remediation\";\n    recommended_action = \"Create engineering investigation task and prioritize root cause remediation\";\n    assigned_team = \"Engineering\";\n  } else if (\n    data.issue_type === \"knowledge_gap\" &&\n    Number(data.repeat_weeks) >= 2\n  ) {\n    action_bucket = \"Knowledge Base Update\";\n    recommended_action = \"Draft or update knowledge base content and enable support team guidance\";\n    assigned_team = \"Support Enablement\";\n  } else if (\n    data.issue_type === \"automation_candidate\" &&\n    Number(data.repeat_weeks) >= 3\n  ) {\n    action_bucket = \"Automation Opportunity\";\n    recommended_action = \"Evaluate repetitive workflow for automation or self-service opportunity\";\n    assigned_team = \"Automation Team\";\n  } else {\n    action_bucket = \"Monitor\";\n    recommended_action = \"Continue monitoring issue trend and reassess if recurrence increases\";\n    assigned_team = data.owner_team || \"Operations\";\n  }\n\n  item.json.action_bucket = action_bucket;\n  item.json.recommended_action = recommended_action;\n  item.json.assigned_team = assigned_team;\n\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -336,
+        -160
+      ],
+      "id": "c517b8c0-2109-46f8-8d96-5342afd4a107",
+      "name": "Give me the action_bucket"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action_bucket }}",
+                    "rightValue": "Engineering Remediation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d659bbcb-6c91-4917-8919-d02b823a7b91"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Engineering Remediation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bbbdf388-e594-45c1-bd3e-a15d2c30dcbf",
+                    "leftValue": "={{ $json.action_bucket }}",
+                    "rightValue": "=Knowledge Base Update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Knowledge Base Update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "50ffdbaf-1eba-4453-a0db-2c3993895726",
+                    "leftValue": "={{ $json.action_bucket }}",
+                    "rightValue": "Automation Opportunity",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Automation Opportunity"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d8222543-1375-4e30-8e94-ee180e6ef12a",
+                    "leftValue": "={{ $json.action_bucket }}",
+                    "rightValue": "Monitor",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Monitor"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -144,
+        -192
+      ],
+      "id": "970fadf4-e2b0-40c9-a8fd-554dab54ea06",
+      "name": "Triage by action_bucket"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "431393ff-04ea-4b94-8b38-976ba1b7b018",
+              "name": "=task_type",
+              "value": "=Engineering Remediation",
+              "type": "string"
+            },
+            {
+              "id": "4b220dde-8379-4a31-94b4-c3ec32ed3a97",
+              "name": "task_title",
+              "value": "=Investigate recurring root cause: {{$json.root_cause}}",
+              "type": "string"
+            },
+            {
+              "id": "a68a1eb3-21c9-4f80-98fa-c4fb56305ad8",
+              "name": "task_description",
+              "value": "=Root cause {{$json.root_cause}} generated {{$json.current_week_count}} tickets this week. Classified as high-priority defect requiring remediation.",
+              "type": "string"
+            },
+            {
+              "id": "541c8140-8969-489e-a496-2f6b4a6845b7",
+              "name": "assigned_team",
+              "value": "Engineering",
+              "type": "string"
+            },
+            {
+              "id": "735b7376-8f97-4395-962b-8bad5f274d9b",
+              "name": "priority",
+              "value": "High",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        -448
+      ],
+      "id": "70535c38-a842-4073-a8e6-86dd255ab8e1",
+      "name": "Set Engineering Payload"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c4df0982-53c6-467f-9132-419292792b7d",
+              "name": "task_type",
+              "value": "Knowledge Base Update",
+              "type": "string"
+            },
+            {
+              "id": "d32a30d1-da3c-4c35-8fd8-4fddc2dfa22b",
+              "name": "task_title",
+              "value": "=Create or update KB content for {{$json.root_cause}}",
+              "type": "string"
+            },
+            {
+              "id": "d7a46e36-b122-4459-8568-31b732d9b4cf",
+              "name": "task_description",
+              "value": "=Root cause {{$json.root_cause}} appears to reflect recurring user confusion or enablement gaps. {{$json.current_week_count}} tickets were linked to this issue this week.",
+              "type": "string"
+            },
+            {
+              "id": "eef04839-f931-48c7-a23a-41a9f2c5ed03",
+              "name": "assigned_team",
+              "value": "Support Enablement",
+              "type": "string"
+            },
+            {
+              "id": "7a90f2c1-d834-4d60-b349-462312bb3fdb",
+              "name": "priority",
+              "value": "Medium",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        -288
+      ],
+      "id": "6dcac6b6-0642-494e-94a5-ac9f86af72e6",
+      "name": "Set Knowledge Base Payload"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "729a5a2b-768b-4dc8-be7c-b84378a228cb",
+              "name": "task_type",
+              "value": "Automation Review",
+              "type": "string"
+            },
+            {
+              "id": "21566b6d-5ba8-42b8-8387-47b10b60b20a",
+              "name": "task_title",
+              "value": "=Evaluate automation opportunity for {{$json.root_cause}}",
+              "type": "string"
+            },
+            {
+              "id": "0f99add0-f262-4b98-b0e4-344dd3651452",
+              "name": "task_description",
+              "value": "=Root cause {{$json.root_cause}} appears repetitive and process-driven, with {{$json.current_week_count}} tickets this week. Review for automation or self-service potential.",
+              "type": "string"
+            },
+            {
+              "id": "cfe1e97b-9389-4a2c-8234-b1268cfabb57",
+              "name": "assigned_team",
+              "value": "Automation Team",
+              "type": "string"
+            },
+            {
+              "id": "4e4661d4-7037-4ef4-9d34-323cf7cdf219",
+              "name": "priority",
+              "value": "Medium",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        -112
+      ],
+      "id": "34a42c04-cbf7-4eec-92ab-99279706d56a",
+      "name": "Set Automation Payload"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd80d9d7-91cd-4aaf-88d7-cd38332d7ddc",
+              "name": "task_type",
+              "value": "Monitoring Alert",
+              "type": "string"
+            },
+            {
+              "id": "1a25bc9a-142e-4662-b33c-01dee84b7e01",
+              "name": "task_title",
+              "value": "=Monitor recurrence of {{$json.root_cause}}",
+              "type": "string"
+            },
+            {
+              "id": "cc1ca71c-0071-4380-99a1-7e902c69bef6",
+              "name": "task_description",
+              "value": "=Root cause {{$json.root_cause}} does not currently require immediate remediation but should be monitored for recurrence in future RCA reviews.",
+              "type": "string"
+            },
+            {
+              "id": "215ec33d-d241-4c0f-abf2-06f946ca24a9",
+              "name": "assigned_team",
+              "value": "Support Operations",
+              "type": "string"
+            },
+            {
+              "id": "d352d2de-b917-4d57-b417-e9010820551c",
+              "name": "priority",
+              "value": "Low",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        48
+      ],
+      "id": "21700f33-e351-44ff-9252-5ec4b4462141",
+      "name": "Set Monitor Payload"
+    },
+    {
+      "parameters": {
+        "sendTo": "snow.jesse19@gmail.com",
+        "subject": "Support Monitoring Alert: Root Cause Requires Observation",
+        "message": "=<div style=\"font-family: Arial, sans-serif; background:#f5f7fb; padding:20px;\">\n  <div style=\"max-width:600px; margin:auto; background:white; padding:20px; border-radius:10px;\">\n\n    <h2 style=\"margin-top:0; color:#1f2937;\">👀 Support Monitoring Alert</h2>\n\n    <p style=\"color:#374151; line-height:1.6;\">\n      A root cause has been identified that does not currently require immediate remediation, but should be monitored for recurrence.\n    </p>\n\n    <div style=\"background:#eef2ff; padding:15px; border-radius:8px; margin-top:15px;\">\n      <strong>Task Type:</strong> {{$json.task_type}}<br>\n      <strong>Task Title:</strong> {{$json.task_title}}<br>\n      <strong>Assigned Team:</strong> {{$json.assigned_team}}<br>\n      <strong>Priority:</strong> {{$json.priority}}\n    </div>\n\n    <div style=\"background:#f9fafb; padding:15px; border-radius:8px; margin-top:15px;\">\n      <strong>Description:</strong><br>\n      {{$json.task_description}}\n    </div>\n\n    <p style=\"margin-top:20px; color:#374151; line-height:1.6;\">\n      Please continue monitoring this issue in upcoming RCA reviews. If recurrence increases, escalation or targeted remediation may be required.\n    </p>\n\n    <p style=\"margin-top:20px; font-size:12px; color:#6b7280;\">\n      Generated by AI Issue Remediation & Validation Engine\n    </p>\n\n  </div>\n</div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        48
+      ],
+      "id": "081f6cdb-1203-43bd-8bc5-665d829b2ce6",
+      "name": "Send a message",
+      "webhookId": "c4977edb-02bf-4701-9da0-8bde85e96550",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Nn3HWWGahIyP6so3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1640PaXvZ1eI_KosELgc4y3njNU8EU_3ciZuJQRPSwaI",
+          "mode": "list",
+          "cachedResultName": "Root Cause Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1640PaXvZ1eI_KosELgc4y3njNU8EU_3ciZuJQRPSwaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Root Cause Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1640PaXvZ1eI_KosELgc4y3njNU8EU_3ciZuJQRPSwaI/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -704,
+        368
+      ],
+      "id": "402295c8-6b8e-4482-92fd-487b0dcc47f5",
+      "name": "Bring in RCA Data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "LVNXkiWCtMmqZPCG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2d7fa5c2-38d9-4152-b18b-08b016a20082",
+              "name": "root_cause",
+              "value": "={{ $json.root_cause }}",
+              "type": "string"
+            },
+            {
+              "id": "4369f19a-565a-4ed4-abda-e9e5ed52d710",
+              "name": "current_week_count",
+              "value": "={{ $json.current_week_count }}",
+              "type": "string"
+            },
+            {
+              "id": "31e8e15b-a408-48de-8ade-1c4bcfdf36f3",
+              "name": "next_week_count",
+              "value": "={{ $json.next_week_count }}",
+              "type": "string"
+            },
+            {
+              "id": "ef939ad7-1547-4214-b662-3257d9d01b9b",
+              "name": "repeat_weeks",
+              "value": "={{ $json.repeat_weeks }}",
+              "type": "string"
+            },
+            {
+              "id": "3e2ec37e-fa3d-47df-8ad5-2f1d6a4d40db",
+              "name": "severity",
+              "value": "={{ $json.severity }}",
+              "type": "string"
+            },
+            {
+              "id": "9bcae57c-bc76-4dd4-8763-b9ff5289dbf5",
+              "name": "issue_type",
+              "value": "={{ $json.issue_type }}",
+              "type": "string"
+            },
+            {
+              "id": "2784d8f2-19d8-464d-8a51-4e35e5a2a69b",
+              "name": "customer_impact",
+              "value": "={{ $json.customer_impact }}",
+              "type": "string"
+            },
+            {
+              "id": "250edaa4-82b4-4194-9820-262c446bdc03",
+              "name": "owner_team",
+              "value": "={{ $json.owner_team }}",
+              "type": "string"
+            },
+            {
+              "id": "ec1c7026-2080-40fa-bb35-2c52b5a5bfa1",
+              "name": "absolute_delta",
+              "value": "={{ Number($json.next_week_count) - Number($json.current_week_count) }}",
+              "type": "number"
+            },
+            {
+              "id": "536f8a9c-4a77-4324-adbe-81637089f8aa",
+              "name": "percentage_delta",
+              "value": "={{\n  Number($json.current_week_count) === 0 && Number($json.next_week_count) > 0\n    ? 'New Issue'\n    : Number($json.current_week_count) > 0 && Number($json.next_week_count) === 0\n      ? '-100'\n      : Number($json.current_week_count) === 0 && Number($json.next_week_count) === 0\n        ? '0'\n        : Math.round(\n            ((Number($json.next_week_count) - Number($json.current_week_count)) / Number($json.current_week_count)) * 100\n          ).toString()\n}}",
+              "type": "string"
+            },
+            {
+              "id": "dcf33e91-5a6b-48c1-88b7-59649e9544d5",
+              "name": "visual_percentage_delta",
+              "value": "={{\n  Number($json.current_week_count) === 0 && Number($json.next_week_count) > 0\n    ? 'New Issue'\n    : Number($json.current_week_count) > 0 && Number($json.next_week_count) === 0\n      ? '-100.00%'\n      : Number($json.current_week_count) === 0 && Number($json.next_week_count) === 0\n        ? '0.00%'\n        : (((Number($json.next_week_count) - Number($json.current_week_count)) / Number($json.current_week_count)) * 100).toFixed(2) + '%'\n}}",
+              "type": "string"
+            },
+            {
+              "id": "7d8d2337-46e7-452e-9675-1277cf7eb1bf",
+              "name": "rank",
+              "value": "={{\n  Number($json.current_week_count) === 0 && Number($json.next_week_count) > 0\n    ? 'New Issue'\n    : Number($json.current_week_count) > 0 && Number($json.next_week_count) === 0\n      ? 'Resolved'\n      : (((Number($json.next_week_count) - Number($json.current_week_count)) / Number($json.current_week_count)) * 100) > 10\n        ? 'Meaningful Increase'\n        : (((Number($json.next_week_count) - Number($json.current_week_count)) / Number($json.current_week_count)) * 100) < -10\n          ? 'Meaningful Decrease'\n          : 'Monitor'\n}}",
+              "type": "string"
+            },
+            {
+              "id": "e123afb9-275f-4a0b-9afc-8d74f0296226",
+              "name": "impact_score",
+              "value": "={{   (     $json.severity === 'high' ? 3 :     $json.severity === 'medium' ? 2 :     1   ) *   (     $json.customer_impact === 'high' ? 3 :     $json.customer_impact === 'medium' ? 2 :     1   ) }}",
+              "type": "string"
+            },
+            {
+              "id": "61f60e6b-8f03-4104-8d8a-949051eb092f",
+              "name": "impact_tier",
+              "value": "={{   (     (       $json.severity === 'high' ? 3 :       $json.severity === 'medium' ? 2 :       1     ) *     (       $json.customer_impact === 'high' ? 3 :       $json.customer_impact === 'medium' ? 2 :       1     )   ) >= 7     ? 'High Impact'     : (       (         $json.severity === 'high' ? 3 :         $json.severity === 'medium' ? 2 :         1       ) *       (         $json.customer_impact === 'high' ? 3 :         $json.customer_impact === 'medium' ? 2 :         1       )     ) >= 4       ? 'Medium Impact'       : 'Low Impact' }}",
+              "type": "string"
+            },
+            {
+              "id": "02ba9f7c-955b-4bde-aa62-87c0431553bf",
+              "name": "volume_score",
+              "value": "={{   Number($json.next_week_count) >= 10 ? 4 :   Number($json.next_week_count) >= 6 ? 3 :   Number($json.next_week_count) >= 3 ? 2 :   1 }}",
+              "type": "string"
+            },
+            {
+              "id": "f2ff6062-d0d5-4fa0-aa4c-68a5fcb9b614",
+              "name": "trend_urgency_score",
+              "value": "={{   $json.rank === 'New Issue' ? 3 :   $json.rank === 'Meaningful Increase' ? 3 :   $json.rank === 'Monitor' ? 2 :   $json.rank === 'Meaningful Decrease' ? 1 :   $json.rank === 'Resolved' ? 0 :   1 }}",
+              "type": "string"
+            },
+            {
+              "id": "968fef70-a18e-4c25-9182-88281b81e352",
+              "name": "priority_score",
+              "value": "={{\n  (\n    (\n      $json.severity === 'high' ? 3 :\n      $json.severity === 'medium' ? 2 :\n      1\n    ) *\n    (\n      $json.customer_impact === 'high' ? 3 :\n      $json.customer_impact === 'medium' ? 2 :\n      1\n    )\n  )\n  +\n  (\n    Number($json.next_week_count) >= 10 ? 4 :\n    Number($json.next_week_count) >= 6 ? 3 :\n    Number($json.next_week_count) >= 3 ? 2 :\n    1\n  )\n  +\n  (\n    $json.rank === 'New Issue' ? 3 :\n    $json.rank === 'Meaningful Increase' ? 3 :\n    $json.rank === 'Monitor' ? 2 :\n    $json.rank === 'Meaningful Decrease' ? 1 :\n    $json.rank === 'Resolved' ? 0 :\n    1\n  )\n}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -496,
+        368
+      ],
+      "id": "8f325b4b-35eb-48d8-8e75-ca5460daaef1",
+      "name": "Build the payload"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      week_summary: items\n        .map(item => item.json)\n        .sort((a, b) => Number(b.priority_score) - Number(a.priority_score))\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        368
+      ],
+      "id": "6dc17715-5227-4b7a-a4f1-a6f8530be8fd",
+      "name": "Condense to one payload"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a Support Operations leader preparing a weekly executive update.\n\nYour job is to analyze root cause (RCA) trend data and produce a concise, business-focused summary.\n\nFocus on:\n- issues that are increasing or newly emerging\n- issues that are high impact or high priority\n- issues that were fully resolved\n- meaningful improvements\n- where leadership should focus attention\n\nDo NOT list every item. Prioritize the most important insights.\n\nBe concise, structured, and avoid technical jargon. Write like you are briefing a VP.\n\nOnly use the data provided. Do not make assumptions beyond the dataset.\n\nReturn your response as valid JSON only, with no additional commentary."
+            },
+            {
+              "content": "=Analyze the following weekly RCA dataset and return a structured leadership summary.\n\nProvide the output in this exact JSON format:\n\n{\n  \"executive_summary\": \"string (3-5 sentences summarizing overall trends)\",\n  \"top_risks\": [\n    {\n      \"root_cause\": \"string\",\n      \"reason\": \"why this is a concern\",\n      \"priority_flag\": \"string\"\n    }\n  ],\n  \"top_improvements\": [\n    {\n      \"root_cause\": \"string\",\n      \"reason\": \"why this improved\"\n    }\n  ],\n  \"new_issues\": [\n    {\n      \"root_cause\": \"string\",\n      \"reason\": \"why this is notable\"\n    }\n  ],\n  \"resolved_issues\": [\n    {\n      \"root_cause\": \"string\",\n      \"reason\": \"why this is meaningful\"\n    }\n  ],\n  \"leadership_recommendations\": [\n    \"actionable recommendation 1\",\n    \"actionable recommendation 2\",\n    \"actionable recommendation 3\"\n  ]\n}\n\nGuidelines:\n- Prioritize items with High Priority, Meaningful Increase, or New Issue\n- Highlight meaningful decreases and resolved issues separately\n- Keep lists to a maximum of 3 items each unless clearly justified\n- Be concise and avoid repeating the same information\n\nDataset:\n{{ JSON.stringify($json.week_summary) }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        336,
+        368
+      ],
+      "id": "930c8c88-5ba7-4f1e-a7ed-d10e54ff3aaf",
+      "name": "Analyze it all",
+      "credentials": {
+        "openAiApi": {
+          "id": "D3Bq5fVbo9iaERbW",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e583f9cc-a0a3-47c5-bf91-24fbfc59fff8",
+              "name": "priority_flag",
+              "value": "={{\n  Number($json.priority_score) >= 13 ? 'High Priority' :\n  Number($json.priority_score) >= 9 ? 'Medium Priority' :\n  'Low Priority'\n}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -288,
+        368
+      ],
+      "id": "e9fb9c82-42cf-464c-a54b-b9681dfb3b64",
+      "name": "Add priority_flag"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -80,
+        368
+      ],
+      "id": "88cd099d-0f8b-4629-b4ac-41629235c44b",
+      "name": "Merge priority_flag and prior data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e36e854b-dce5-43c8-a2bf-d369f82dd672",
+              "name": "clean_json",
+              "value": "={{   $json.output[0].content[0].text     .replace('```json', '')     .replace('```', '')     .trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        640,
+        368
+      ],
+      "id": "938297c6-e3cf-47b7-9639-61a58878c78c",
+      "name": "Clean the JSON Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = items[0].json.clean_json;\n\nreturn [\n  {\n    json: JSON.parse(raw)\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        368
+      ],
+      "id": "b1e9e57f-6ac6-42f0-a6cc-ad20bbf0a082",
+      "name": "Parse the JSON for final payload"
+    },
+    {
+      "parameters": {
+        "sendTo": "snow.jesse19@gmail.com",
+        "subject": "Weekly RCA Impact Review \n Leadership Summary",
+        "message": "=<div style=\"font-family: Arial, sans-serif; background:#f5f7fb; padding:20px;\">\n  <div style=\"max-width:800px; margin:auto; background:white; padding:28px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.08);\">\n    \n    <div style=\"display:flex; justify-content:space-between; align-items:flex-start; gap:16px;\">\n      <div>\n        <h2 style=\"margin:0; color:#1f2937;\">📊 Weekly RCA Impact Review</h2>\n        <p style=\"color:#4b5563; font-size:14px; margin:6px 0 0 0;\">Root cause trend analysis and leadership summary</p>\n      </div>\n      <div style=\"min-width:120px; text-align:right;\">\n        <div style=\"display:inline-block; background:#111827; color:white; font-weight:bold; font-size:14px; padding:10px 14px; border-radius:10px; letter-spacing:0.4px;\">\n          OPSIGHT\n        </div>\n      </div>\n    </div>\n\n    <div style=\"display:flex; gap:12px; flex-wrap:wrap; margin-top:20px; margin-bottom:24px;\">\n      <div style=\"flex:1; min-width:150px; background:#eef2ff; padding:16px; border-radius:10px; text-align:center; border:1px solid #c7d2fe;\">\n        <div style=\"font-size:24px; font-weight:bold; color:#3730a3;\">{{$json.total_rcas_reviewed}}</div>\n        <div style=\"font-size:12px; color:#6b7280; margin-top:4px;\">RCAs Reviewed</div>\n      </div>\n      <div style=\"flex:1; min-width:150px; background:#fef2f2; padding:16px; border-radius:10px; text-align:center; border:1px solid #fecaca;\">\n        <div style=\"font-size:24px; font-weight:bold; color:#b91c1c;\">{{$json.high_priority_count}}</div>\n        <div style=\"font-size:12px; color:#6b7280; margin-top:4px;\">High Priority Issues</div>\n      </div>\n      <div style=\"flex:1; min-width:150px; background:#eff6ff; padding:16px; border-radius:10px; text-align:center; border:1px solid #bfdbfe;\">\n        <div style=\"font-size:24px; font-weight:bold; color:#1d4ed8;\">{{$json.new_issue_count}}</div>\n        <div style=\"font-size:12px; color:#6b7280; margin-top:4px;\">New Issues</div>\n      </div>\n      <div style=\"flex:1; min-width:150px; background:#ecfdf5; padding:16px; border-radius:10px; text-align:center; border:1px solid #a7f3d0;\">\n        <div style=\"font-size:24px; font-weight:bold; color:#047857;\">{{$json.resolved_issue_count}}</div>\n        <div style=\"font-size:12px; color:#6b7280; margin-top:4px;\">Resolved Issues</div>\n      </div>\n    </div>\n\n    <div style=\"margin-top:24px;\">\n      <h3 style=\"margin:0 0 12px 0; color:#111827; font-size:16px;\">🧠 Executive Summary</h3>\n      <div style=\"padding:18px; background:#f9fafb; border-radius:10px; border:1px solid #e5e7eb;\">\n        <p style=\"margin:0; color:#374151; line-height:1.6;\">{{$json.executive_summary}}</p>\n      </div>\n    </div>\n\n    <div style=\"margin-top:24px;\">\n      <h3 style=\"color:#111827; font-size:16px; margin-bottom:12px;\">⚠️ Top Risks</h3>\n      {{\n        ($json.top_risks && $json.top_risks.length)\n          ? $json.top_risks.map(risk => `\n            <div style=\"background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:16px; margin-bottom:12px;\">\n              <p style=\"margin:0 0 8px 0; font-weight:bold; color:#991b1b;\">${risk.root_cause || ''}</p>\n              <p style=\"margin:0 0 8px 0; color:#374151;\">${risk.reason || ''}</p>\n              <p style=\"margin:0; font-size:12px; color:#6b7280;\">Priority: ${risk.priority_flag || 'N/A'}</p>\n            </div>\n          `).join('')\n          : `<div style=\"background:#f9fafb; border:1px solid #e5e7eb; border-radius:10px; padding:16px; color:#6b7280;\">No significant risks identified.</div>`\n      }}\n    </div>\n\n    <div style=\"margin-top:24px;\">\n      <h3 style=\"color:#111827; font-size:16px; margin-bottom:12px;\">📈 Top Improvements</h3>\n      {{\n        ($json.top_improvements && $json.top_improvements.length)\n          ? $json.top_improvements.map(item => `\n            <div style=\"background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:16px; margin-bottom:12px;\">\n              <p style=\"margin:0 0 8px 0; font-weight:bold; color:#065f46;\">${item.root_cause || ''}</p>\n              <p style=\"margin:0; color:#374151;\">${item.reason || ''}</p>\n            </div>\n          `).join('')\n          : `<div style=\"background:#f9fafb; border:1px solid #e5e7eb; border-radius:10px; padding:16px; color:#6b7280;\">No meaningful improvements identified.</div>`\n      }}\n    </div>\n\n    <div style=\"margin-top:24px;\">\n      <h3 style=\"color:#111827; font-size:16px; margin-bottom:12px;\">🆕 New Issues</h3>\n      {{\n        ($json.new_issues && $json.new_issues.length)\n          ? $json.new_issues.map(item => `\n            <div style=\"background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:16px; margin-bottom:12px;\">\n              <p style=\"margin:0 0 8px 0; font-weight:bold; color:#1d4ed8;\">${item.root_cause || ''}</p>\n              <p style=\"margin:0; color:#374151;\">${item.reason || ''}</p>\n            </div>\n          `).join('')\n          : `<div style=\"background:#f9fafb; border:1px solid #e5e7eb; border-radius:10px; padding:16px; color:#6b7280;\">No new issues identified.</div>`\n      }}\n    </div>\n\n    <div style=\"margin-top:24px;\">\n      <h3 style=\"color:#111827; font-size:16px; margin-bottom:12px;\">✅ Resolved Issues</h3>\n      {{\n        ($json.resolved_issues && $json.resolved_issues.length)\n          ? $json.resolved_issues.map(item => `\n            <div style=\"background:#f3f4f6; border:1px solid #d1d5db; border-radius:10px; padding:16px; margin-bottom:12px;\">\n              <p style=\"margin:0 0 8px 0; font-weight:bold; color:#111827;\">${item.root_cause || ''}</p>\n              <p style=\"margin:0; color:#374151;\">${item.reason || ''}</p>\n            </div>\n          `).join('')\n          : `<div style=\"background:#f9fafb; border:1px solid #e5e7eb; border-radius:10px; padding:16px; color:#6b7280;\">No fully resolved issues identified.</div>`\n      }}\n    </div>\n\n    <div style=\"margin-top:24px;\">\n      <h3 style=\"color:#111827; font-size:16px; margin-bottom:12px;\">💡 Leadership Recommendations</h3>\n      <div style=\"background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:16px;\">\n        {{\n          ($json.leadership_recommendations && $json.leadership_recommendations.length)\n            ? `<ul style=\"margin:0; padding-left:20px; color:#374151; line-height:1.8;\">\n                ${$json.leadership_recommendations.map(rec => `<li>${rec}</li>`).join('')}\n               </ul>`\n            : `<div style=\"color:#6b7280;\">No recommendations provided.</div>`\n        }}\n      </div>\n    </div>\n\n  </div>\n</div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        384
+      ],
+      "id": "537bc031-ee54-47a1-ac74-da34e465b949",
+      "name": "Email Leadership RCA Summary",
+      "webhookId": "5d9ad346-92ef-4469-af6f-63e50d51bcb7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Nn3HWWGahIyP6so3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = items.map(item => item.json);\n\nconst totalRcasReviewed = rows.length;\nconst highPriorityCount = rows.filter(row => row.priority_flag === 'High Priority').length;\nconst newIssueCount = rows.filter(row => row.rank === 'New Issue').length;\nconst resolvedIssueCount = rows.filter(row => row.rank === 'Resolved').length;\nconst meaningfulIncreaseCount = rows.filter(row => row.rank === 'Meaningful Increase').length;\nconst meaningfulDecreaseCount = rows.filter(row => row.rank === 'Meaningful Decrease').length;\nconst monitorCount = rows.filter(row => row.rank === 'Monitor').length;\n\nreturn [\n  {\n    json: {\n      total_rcas_reviewed: totalRcasReviewed,\n      high_priority_count: highPriorityCount,\n      new_issue_count: newIssueCount,\n      resolved_issue_count: resolvedIssueCount,\n      meaningful_increase_count: meaningfulIncreaseCount,\n      meaningful_decrease_count: meaningfulDecreaseCount,\n      monitor_count: monitorCount\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        560
+      ],
+      "id": "48942842-39aa-45b1-b072-f24f90aa71ce",
+      "name": "Summarize for KPI data"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1040,
+        384
+      ],
+      "id": "5597d0b7-1eb7-49a4-aa4e-002b042c1821",
+      "name": "Bring in the Summaries"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start Trigger": {
+      "main": [
+        [
+          {
+            "node": "Bring in RCA Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pull in Data": {
+      "main": [
+        [
+          {
+            "node": "Add the buckets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add the buckets": {
+      "main": [
+        [
+          {
+            "node": "Give me the action_bucket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage by action_bucket": {
+      "main": [
+        [
+          {
+            "node": "Set Engineering Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Knowledge Base Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Automation Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Monitor Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give me the action_bucket": {
+      "main": [
+        [
+          {
+            "node": "Triage by action_bucket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Monitor Payload": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bring in RCA Data": {
+      "main": [
+        [
+          {
+            "node": "Build the payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the payload": {
+      "main": [
+        [
+          {
+            "node": "Add priority_flag",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge priority_flag and prior data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Condense to one payload": {
+      "main": [
+        [
+          {
+            "node": "Analyze it all",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add priority_flag": {
+      "main": [
+        [
+          {
+            "node": "Merge priority_flag and prior data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge priority_flag and prior data": {
+      "main": [
+        [
+          {
+            "node": "Condense to one payload",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Summarize for KPI data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze it all": {
+      "main": [
+        [
+          {
+            "node": "Clean the JSON Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean the JSON Response": {
+      "main": [
+        [
+          {
+            "node": "Parse the JSON for final payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse the JSON for final payload": {
+      "main": [
+        [
+          {
+            "node": "Bring in the Summaries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize for KPI data": {
+      "main": [
+        [
+          {
+            "node": "Bring in the Summaries",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Bring in the Summaries": {
+      "main": [
+        [
+          {
+            "node": "Email Leadership RCA Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0251f6cb-3285-4665-be72-e7e033aa8ef1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c92027905a1e18f4de6a84dda63aebe0847ce19b98965b0a947a038cf40b6d42"
+  },
+  "id": "iAI79p3ctrvsRe2I",
+  "tags": []
+}
